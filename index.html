@@ -1,13 +1,91 @@
 <!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Doce Esteira</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#bcfaff,#4295b7 65%,#22577e);height:100dvh;display:grid;place-items:center;font:14px Segoe UI,Arial;color:#452e43}main{width:min(100%,143vh,1100px);background:#caf1ff99;padding:6px;border:1px solid white;border-radius:10px;box-shadow:0 12px 40px #1237}header{display:flex;align-items:center;gap:6px;padding:0 4px 5px;color:#123}button{cursor:pointer;background:linear-gradient(white,#cee6fa);border:1px solid #608199;border-radius:4px;padding:3px 10px;color:inherit}button:hover{background:#fff6ae}b{flex:1}svg{display:block;width:100%;touch-action:manipulation;user-select:none}text{text-anchor:middle;font:bold 18px "Trebuchet MS",Arial;fill:#66364a}.key{cursor:pointer;outline:none}.key:hover .face,.key:focus .face{stroke:#ffaf13;stroke-width:5;fill:#fff9c7}.key:active{translate:0 3px}#tray{transition:transform .36s ease-in-out}.roll{animation:move .42s linear infinite}@keyframes move{to{stroke-dashoffset:-40}}dialog{text-align:center;color:#693847;border:5px solid #db7082;border-radius:22px;background:#fff6dc;max-width:min(90%,390px);font-size:17px;line-height:1.5}dialog::backdrop{background:#25123888}dialog button{font:bold 17px Arial;padding:10px 22px} @media(max-width:550px){header,button{font-size:11px}button{padding:3px}}
+
+button,.key{touch-action:manipulation}
+#mobile{display:none}
+@media(max-width:760px),(max-height:540px){
+body{height:auto;min-height:100dvh;background:#82cec9}
+main{width:100%;max-width:850px;padding:4px;border:0;background:#ffebcd;overflow:hidden}
+header{flex-wrap:wrap;padding:4px;gap:4px;justify-content:center}
+header button{min-height:40px;padding:4px 7px;font-size:13px}
+header b{font-size:16px}
+#scene{position:absolute;width:0;height:0}
+#mobile{display:grid;gap:6px;text-align:center;font:bold 16px Trebuchet MS,Arial}
+#mobile section{border-radius:16px;background:#fffbea;border:3px solid #c87066;padding:7px;display:grid;align-content:center;gap:5px}
+#mobile article{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+#mobile svg{height:clamp(85px,16dvh,144px)}
+#mobile aside{font-size:16px;line-height:1.35}
+#mobile strong{color:#88324c}
+#mobile .work{background:linear-gradient(#ffdbac 72%,#485674 72%);border-color:#96526a}
+#mobile .work svg{height:clamp(104px,21dvh,195px)}
+#mobile footer{display:grid;gap:8px;padding:10px;background:linear-gradient(#ff9fa7,#dc5273);border-radius:16px;color:white}
+#mobile nav,#choices{display:flex;gap:5px}
+#mobile button{flex:1;min-width:0;padding:5px 0;border-radius:12px;border:2px solid #89475a;background:linear-gradient(white,#ffdfa8);color:#632940;box-shadow:0 3px #833953;font:bold clamp(13px,4vw,17px) Trebuchet MS,Arial;min-height:46px}
+#mobile button:active{transform:translateY(2px)}
+#mobile button:disabled{opacity:.58}
+#mobile button.go{background:linear-gradient(#caffd1,#62dac0)}
+#choices svg{height:clamp(50px,10dvh,92px)}
+#mobile small{display:block}
+@media(orientation:landscape){
+#mobile{grid-template-columns:42% 1fr}
+#mobile footer{grid-column:2;grid-row:1/3;align-content:center}
+#mobile svg,#mobile .work svg{height:clamp(80px,26dvh,170px)}
+#mobile .work{grid-template-columns:40% 60%;align-items:center;background:#ffdbac}
+#mobile aside{font-size:14px}
+#choices svg{height:22dvh}
+}
+@media(max-width:530px){header b{flex-basis:85%;flex-grow:0;text-align:center}header button{flex:auto;font-size:12px;padding:3px}}
+}
+@media(max-width:540px) and (max-height:680px) and (orientation:portrait){
+header b{display:none}header{font-size:0;gap:2px}header button{font-size:11px;padding:2px}
+#mobile section,#mobile footer{padding:4px;gap:4px}
+#mobile aside{font-size:14px}
+#mobile .work svg{height:88px}
+#mobile small{font-size:11px}
+}
 </style>
-<main><header>🧁 <b>Doce Esteira</b><button onclick="help()">Como jogar</button><button onclick="resetGame()">Novo jogo</button><button id=sound onclick="mute=!mute;this.textContent=mute?'Som desligado':'Som ligado'">Som ligado</button></header>
-<svg viewBox="0 0 1000 650" id=scene xmlns="http://www.w3.org/2000/svg"></svg></main>
+<main><header>🧁 <b>Doce Esteira</b><button onclick="help()">Como jogar</button><button onclick="resetGame()">Novo jogo</button><button id=sound onclick="mute=!mute;this.textContent=mute?'Efeitos desligados':'Efeitos ligados'">Efeitos ligados</button><button id="music" aria-pressed="true" onclick="toggleMusic()">♫ Música ligada</button></header>
+<div id="mobile"></div><svg viewBox="0 0 1000 650" id=scene xmlns="http://www.w3.org/2000/svg"></svg></main>
 <dialog id=popup><h2 id=heading></h2><p id=info></p><button id=ok>Continuar</button></dialog>
 <script>
 const S=document.querySelector('svg'), colors=['#f6bc55','#995436','#fa8997'],icing=['#fff7da','#743323','#ff92bc'],names=['Forma','Massa','Cobertura','Enfeite'],opts=[['Redonda','Quadrada','Coração'],['Baunilha','Chocolate','Morango'],['Creme','Ganache','Rosa'],['Cerejas','Estrela','Flor']]
 let mute=false,ctx,stage,order,recipe,points,round,busy,version=0
+
+let musicOn=true,timer,beat=0,master
+const song=[72,76,79,0,81,79,76,0,74,77,81,84,83,79,0,0,76,79,84,0,81,76,72,0,74,77,76,74,72,0,0,0]
+function note(m,len,vol){
+ let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime
+ o.frequency.value=440*2**((m-69)/12)
+ o.type=m<60?'triangle':'sine'
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.016);g.gain.exponentialRampToValueAtTime(.0001,t+len)
+ o.connect(g);g.connect(master);o.start();o.stop(t+len)
+}
+function tick(){
+ if(ctx.state!=='running')return
+ if(song[beat])note(song[beat],.46,.058)
+ if(beat%4===0)note([48,45,50,43,48,45,43,48][beat/4],.77,.04)
+ if(beat%4===2)note([64,60,65,59,64,60,59,64][Math.floor(beat/4)],.31,.026)
+ beat=(beat+1)%song.length
+}
+function syncMusic(){
+ if(!ctx)return
+ if(!musicOn||document.hidden){clearInterval(timer);timer=null;if(master)master.gain.value=0;return}
+ if(timer)return
+ master=ctx.createGain();master.connect(ctx.destination);tick();timer=setInterval(tick,235)
+}
+function unlock(){
+ if(!window.AudioContext)return
+ ctx??=new AudioContext()
+ if(ctx.state!=='running')ctx.resume()
+ syncMusic()
+}
+function toggleMusic(){
+ musicOn=!musicOn;music.textContent=musicOn?'♫ Música ligada':'♫ Música desligada'
+ music.setAttribute('aria-pressed',musicOn);syncMusic()
+}
+document.addEventListener('click',unlock,true)
+document.addEventListener('visibilitychange',syncMusic)
 function beep(f){if(mute||!window.AudioContext)return;ctx??=new AudioContext();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.value=.09;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.32);o.start();o.stop(ctx.currentTime+.33)}
 const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join(''),G=(x,y,c,s=1)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+c+'</g>',R=(x,y,w,h,r,c,b='none',d=2)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+d+'"/>',E=(x,y,a,b,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="'+c+'"/>',T=(x,y,t,z=18,c='#63344a')=>'<text x="'+x+'" y="'+y+'" style="font-size:'+z+'px;fill:'+c+'">'+t+'</text>',P=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>'
 function shape(i,c,y){return G(0,y,[E(0,0,68,29,c),R(-62,-29,124,58,8,c),P('M0 36 C-133 -8 -50 -49 0 -20 C50 -49 133 -8 0 36',c)][i])}
@@ -27,6 +105,19 @@ many(4,i=>G(20+245*i,240,R(0,0,225,225,24,'url(#pink)','#8a4055',4)+R(9,10,207,3
 R(0,496,1000,94,0,'url(#belt)')+'<path id="lines" d="M0 525H1000" stroke="#ffffff22" stroke-width="55" stroke-dasharray="3 37"/>'+many(25,i=>E(20+i*40,571,16,16,'url(#metal)')+E(20+i*40,571,6,6,'#53607c'))+R(0,590,1000,60,0,'url(#mint)')+
 key(20,596,166,43,'Desfazer',T(83,28,'↶ Desfazer'),'undo()')+key(803,596,175,43,'Entregar',T(87,28,'Entregar ►'),'deliver()')+'<g id="steps"/><g id="tray"/>'
 const [target,score,hint,tray,steps,lines]='target score hint tray steps lines'.split(' ').map(id=>document.getElementById(id))
+
+const icon=(body,box='-100 -97 200 146')=>'<svg aria-hidden="true" viewBox="'+box+'">'+body+'</svg>'
+function mobileView(){
+ let i=Math.min(stage,3)
+ let buttons=opts[i].map((label,j)=>{
+ let item=i===0?cake([j]):i===3?deco(j):cake(i===1?[0,j]:[0,0,j])
+ return '<button '+(stage===4||busy?'disabled':'')+' onclick="pick('+i+','+j+')">'+icon(item,i===3?'-36 -36 72 72':'-84 -78 168 133')+label+'</button>'
+ }).join('')
+ document.getElementById('mobile').innerHTML=
+ '<section><strong>Pedido '+round+' de 8 · '+points+' pontos</strong><article>'+icon(cake(order))+'<aside>'+order.map((v,k)=>'<div style="color:'+(stage===k?'#bb2551':'#653846')+'">'+opts[k][v]+'</div>').join('')+'</aside></article></section>'+
+ '<section class="work"><strong>Seu bolo</strong>'+icon(E(0,11,93,34,'#aacae3')+E(0,6,93,34,'white')+cake(recipe))+'</section>'+
+ '<footer><small>'+names.map((n,k)=>k<stage?'✓':n).join(' › ')+'</small><div aria-live="polite">'+hint.textContent+'</div><div id="choices">'+buttons+'</div><nav><button onclick="undo()" '+(!stage||busy?'disabled':'')+'>↶ Desfazer</button><button class="go" onclick="deliver()" '+(stage!==4||busy?'disabled':'')+'>Entregar ►</button></nav></footer>'
+}
 function draw(msg){
 target.innerHTML=G(113,169,cake(order),1.1)+order.map((j,i)=>T(275,102+i*31,opts[i][j],17)).join('')
 score.innerHTML=T(854,106,'BOLO '+round+' / 8',21,'white')+T(854,147,points+' pontos',29)+T(854,191,many(8,i=>i<round-1?'● ':'○ '),19,'white')
@@ -34,7 +125,7 @@ hint.innerHTML=T(550,210,msg||(stage===4?'Pode entregar!':'Escolha '+['a forma',
 tray.style.transform='translate('+ (132+245*Math.min(3,stage))+'px, 516px)'
 tray.innerHTML=E(0,10,97,36,'#23314988')+E(0,4,94,34,'#90abc2')+E(0,0,94,33,'white')+cake(recipe)
 steps.innerHTML=many(4,i=>R(206+i*147,599,139,36,17,i===stage?'#ffdd69':i<stage?'#e8ffdc':'#ffffff77')+T(275+i*147,623,(i<stage?'✓ ':'')+names[i],16))
-lines.setAttribute('class',busy?'roll':'')
+lines.setAttribute('class',busy?'roll':'');mobileView()
 }
 function next(){recipe=[];stage=0;busy=false;order=names.map(()=>Math.floor(Math.random()*3));draw()}
 function resetGame(){version++;round=1;points=0;next()}
@@ -44,7 +135,7 @@ function deliver(){if(busy)return;if(stage<4)return draw('Complete as quatro eta
 let n=recipe.filter((j,i)=>order[i]===j).length, v=version;points+=n===4?100:n*15;busy=true;draw(n===4?'Perfeito! +100 pontos':n+' de 4 certos! +'+n*15+' pontos');beep(n===4?980:190);tray.style.transform='translate(1120px,516px)'
 setTimeout(()=>{if(v!==version)return;if(round===8){show('Fim do expediente!',points+' de 800 pontos. '+(points===800?'Oito bolos perfeitos!':'Que tal mais uma fornada?'),'Jogar de novo',resetGame)}else{round++;tray.style.transition='none';tray.style.transform='translate(-120px,516px)';tray.getBoundingClientRect();tray.style.transition='';next()}},1450)}
 function show(h,t,l,f){heading.textContent=h;info.textContent=t;ok.textContent=l;ok.onclick=()=>{popup.close();f?.()};popup.oncancel=e=>{if(f)e.preventDefault()};popup.showModal()}
-function help(){if(!busy)show('Como jogar','Copie o pedido à esquerda. Escolha uma peça em cada máquina, da esquerda para a direita. Use Desfazer para corrigir e Entregar para servir. Cada bolo perfeito vale 100 pontos. Se errar, ganha 15 por etapa certa. São oito pedidos sem limite de tempo.','Entendi')}
+function help(){if(!busy)show('Como jogar','Copie o pedido. A música começa no primeiro toque. Escolha uma peça em cada máquina, da esquerda para a direita. Use Desfazer para corrigir e Entregar para servir. Cada bolo perfeito vale 100 pontos. Se errar, ganha 15 por etapa certa. São oito pedidos sem limite de tempo.','Entendi')}
 resetGame()
 </script></html>
 
