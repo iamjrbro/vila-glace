@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Doce Esteira</title>
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vila Glacê</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#bcfaff,#4295b7 65%,#22577e);height:100dvh;display:grid;place-items:center;font:14px Segoe UI,Arial;color:#452e43}main{width:min(100%,143vh,1100px);background:#caf1ff99;padding:6px;border:1px solid white;border-radius:10px;box-shadow:0 12px 40px #1237}header{display:flex;align-items:center;gap:6px;padding:0 4px 5px;color:#123}button{cursor:pointer;background:linear-gradient(white,#cee6fa);border:1px solid #608199;border-radius:4px;padding:3px 10px;color:inherit}button:hover{background:#fff6ae}b{flex:1}svg{display:block;width:100%;touch-action:manipulation;user-select:none}text{text-anchor:middle;font:bold 18px "Trebuchet MS",Arial;fill:#66364a}.key{cursor:pointer;outline:none}.key:hover .face,.key:focus .face{stroke:#ffaf13;stroke-width:5;fill:#fff9c7}.key:active{translate:0 3px}#tray{transition:transform .36s ease-in-out}.roll{animation:move .42s linear infinite}@keyframes move{to{stroke-dashoffset:-40}}dialog{text-align:center;color:#693847;border:5px solid #db7082;border-radius:22px;background:#fff6dc;max-width:min(90%,390px);font-size:17px;line-height:1.5}dialog::backdrop{background:#25123888}dialog button{font:bold 17px Arial;padding:10px 22px} @media(max-width:550px){header,button{font-size:11px}button{padding:3px}}
 
@@ -44,9 +44,9 @@ header b{display:none}header{font-size:0;gap:2px}header button{font-size:11px;pa
 #mobile .work svg{height:88px}
 #mobile small{font-size:11px}
 }
-</style>
-<main><header>🧁 <b>Doce Esteira</b><button onclick="help()">Como jogar</button><button onclick="resetGame()">Novo jogo</button><button id=sound onclick="mute=!mute;this.textContent=mute?'Efeitos desligados':'Efeitos ligados'">Efeitos ligados</button><button id="music" aria-pressed="true" onclick="toggleMusic()">♫ Música ligada</button></header>
-<div id="mobile"></div><svg viewBox="0 0 1000 650" id=scene xmlns="http://www.w3.org/2000/svg"></svg></main>
+</style><link rel="stylesheet" href="vila.css">
+<main><header><button onclick="home()">⌂ Vila</button><b id="title">Vila Glacê</b><button id="how" onclick="instructions()">Como jogar</button><button id="restart" onclick="start(mode)">Reiniciar</button><button id=sound onclick="mute=!mute;this.textContent=mute?'Efeitos desligados':'Efeitos ligados'">Efeitos ligados</button><button id="music" aria-pressed="true" onclick="toggleMusic()">♫ Música ligada</button></header>
+<div id="village"></div><div id="bakery"><div id="mobile"></div><svg viewBox="0 0 1000 650" id=scene xmlns="http://www.w3.org/2000/svg"></svg></div></main>
 <dialog id=popup><h2 id=heading></h2><p id=info></p><button id=ok>Continuar</button></dialog>
 <script>
 const S=document.querySelector('svg'), colors=['#f6bc55','#995436','#fa8997'],icing=['#fff7da','#743323','#ff92bc'],names=['Forma','Massa','Cobertura','Enfeite'],opts=[['Redonda','Quadrada','Coração'],['Baunilha','Chocolate','Morango'],['Creme','Ganache','Rosa'],['Cerejas','Estrela','Flor']]
@@ -70,7 +70,7 @@ function tick(){
 }
 function syncMusic(){
  if(!ctx)return
- if(!musicOn||document.hidden){clearInterval(timer);timer=null;if(master)master.gain.value=0;return}
+ if(!musicOn||document.hidden||mode===2){clearInterval(timer);timer=null;if(master)master.gain.value=0;return}
  if(timer)return
  master=ctx.createGain();master.connect(ctx.destination);tick();timer=setInterval(tick,235)
 }
@@ -114,12 +114,12 @@ function mobileView(){
  return '<button '+(stage===4||busy?'disabled':'')+' onclick="pick('+i+','+j+')">'+icon(item,i===3?'-36 -36 72 72':'-84 -78 168 133')+label+'</button>'
  }).join('')
  document.getElementById('mobile').innerHTML=
- '<section><strong>Pedido '+round+' de 8 · '+points+' pontos</strong><article>'+icon(cake(order))+'<aside>'+order.map((v,k)=>'<div style="color:'+(stage===k?'#bb2551':'#653846')+'">'+opts[k][v]+'</div>').join('')+'</aside></article></section>'+
+ '<section><strong>Pedido '+round+' de 8 · '+points+' pontos</strong><article>'+icon(cake(order))+'<aside>'+(round>5?["Observe o bolo!"]:order.map((v,k)=>'<div style="color:'+(stage===k?'#bb2551':'#653846')+'">'+opts[k][v]+'</div>')).join('')+'</aside></article></section>'+
  '<section class="work"><strong>Seu bolo</strong>'+icon(E(0,11,93,34,'#aacae3')+E(0,6,93,34,'white')+cake(recipe))+'</section>'+
  '<footer><small>'+names.map((n,k)=>k<stage?'✓':n).join(' › ')+'</small><div aria-live="polite">'+hint.textContent+'</div><div id="choices">'+buttons+'</div><nav><button onclick="undo()" '+(!stage||busy?'disabled':'')+'>↶ Desfazer</button><button class="go" onclick="deliver()" '+(stage!==4||busy?'disabled':'')+'>Entregar ►</button></nav></footer>'
 }
 function draw(msg){
-target.innerHTML=G(113,169,cake(order),1.1)+order.map((j,i)=>T(275,102+i*31,opts[i][j],17)).join('')
+target.innerHTML=G(113,169,cake(order),1.1)+(round>5? [T(272,148,"Observe",18),T(272,175,"o bolo!",18)]:order.map((j,i)=>T(275,102+i*31,opts[i][j],17))).join('')
 score.innerHTML=T(854,106,'BOLO '+round+' / 8',21,'white')+T(854,147,points+' pontos',29)+T(854,191,many(8,i=>i<round-1?'● ':'○ '),19,'white')
 hint.innerHTML=T(550,210,msg||(stage===4?'Pode entregar!':'Escolha '+['a forma','a massa','a cobertura','o enfeite'][stage]),18)
 tray.style.transform='translate('+ (132+245*Math.min(3,stage))+'px, 516px)'
@@ -133,9 +133,8 @@ function pick(i,j){if(busy)return;if(i!==stage)return draw(stage===4?'Entregue o
 function undo(){if(!busy&&stage){stage--;recipe.pop();beep(270);draw()}}
 function deliver(){if(busy)return;if(stage<4)return draw('Complete as quatro etapas!')
 let n=recipe.filter((j,i)=>order[i]===j).length, v=version;points+=n===4?100:n*15;busy=true;draw(n===4?'Perfeito! +100 pontos':n+' de 4 certos! +'+n*15+' pontos');beep(n===4?980:190);tray.style.transform='translate(1120px,516px)'
-setTimeout(()=>{if(v!==version)return;if(round===8){show('Fim do expediente!',points+' de 800 pontos. '+(points===800?'Oito bolos perfeitos!':'Que tal mais uma fornada?'),'Jogar de novo',resetGame)}else{round++;tray.style.transition='none';tray.style.transform='translate(-120px,516px)';tray.getBoundingClientRect();tray.style.transition='';next()}},1450)}
+setTimeout(()=>{if(v!==version)return;if(round===8){finish(points,800)}else{round++;tray.style.transition='none';tray.style.transform='translate(-120px,516px)';tray.getBoundingClientRect();tray.style.transition='';next()}},1450)}
 function show(h,t,l,f){heading.textContent=h;info.textContent=t;ok.textContent=l;ok.onclick=()=>{popup.close();f?.()};popup.oncancel=e=>{if(f)e.preventDefault()};popup.showModal()}
-function help(){if(!busy)show('Como jogar','Copie o pedido. A música começa no primeiro toque. Escolha uma peça em cada máquina, da esquerda para a direita. Use Desfazer para corrigir e Entregar para servir. Cada bolo perfeito vale 100 pontos. Se errar, ganha 15 por etapa certa. São oito pedidos sem limite de tempo.','Entendi')}
-resetGame()
-</script></html>
+function help(){if(!busy)show('Como jogar','Copie o pedido. A música começa no primeiro toque. Escolha uma peça em cada máquina, da esquerda para a direita. Use Desfazer para corrigir e Entregar para servir. Cada bolo perfeito vale 100 pontos. Se errar, ganha 15 por etapa certa. Nos três últimos pedidos, use só a imagem como guia.','Entendi')}
+</script><script src="vila.js"></script></html>
 
