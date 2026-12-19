@@ -1,0 +1,50 @@
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Doce Esteira</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#bcfaff,#4295b7 65%,#22577e);height:100dvh;display:grid;place-items:center;font:14px Segoe UI,Arial;color:#452e43}main{width:min(100%,143vh,1100px);background:#caf1ff99;padding:6px;border:1px solid white;border-radius:10px;box-shadow:0 12px 40px #1237}header{display:flex;align-items:center;gap:6px;padding:0 4px 5px;color:#123}button{cursor:pointer;background:linear-gradient(white,#cee6fa);border:1px solid #608199;border-radius:4px;padding:3px 10px;color:inherit}button:hover{background:#fff6ae}b{flex:1}svg{display:block;width:100%;touch-action:manipulation;user-select:none}text{text-anchor:middle;font:bold 18px "Trebuchet MS",Arial;fill:#66364a}.key{cursor:pointer;outline:none}.key:hover .face,.key:focus .face{stroke:#ffaf13;stroke-width:5;fill:#fff9c7}.key:active{translate:0 3px}#tray{transition:transform .36s ease-in-out}.roll{animation:move .42s linear infinite}@keyframes move{to{stroke-dashoffset:-40}}dialog{text-align:center;color:#693847;border:5px solid #db7082;border-radius:22px;background:#fff6dc;max-width:min(90%,390px);font-size:17px;line-height:1.5}dialog::backdrop{background:#25123888}dialog button{font:bold 17px Arial;padding:10px 22px} @media(max-width:550px){header,button{font-size:11px}button{padding:3px}}
+</style>
+<main><header>🧁 <b>Doce Esteira</b><button onclick="help()">Como jogar</button><button onclick="resetGame()">Novo jogo</button><button id=sound onclick="mute=!mute;this.textContent=mute?'Som desligado':'Som ligado'">Som ligado</button></header>
+<svg viewBox="0 0 1000 650" id=scene xmlns="http://www.w3.org/2000/svg"></svg></main>
+<dialog id=popup><h2 id=heading></h2><p id=info></p><button id=ok>Continuar</button></dialog>
+<script>
+const S=document.querySelector('svg'), colors=['#f6bc55','#995436','#fa8997'],icing=['#fff7da','#743323','#ff92bc'],names=['Forma','Massa','Cobertura','Enfeite'],opts=[['Redonda','Quadrada','Coração'],['Baunilha','Chocolate','Morango'],['Creme','Ganache','Rosa'],['Cerejas','Estrela','Flor']]
+let mute=false,ctx,stage,order,recipe,points,round,busy,version=0
+function beep(f){if(mute||!window.AudioContext)return;ctx??=new AudioContext();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.value=.09;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.32);o.start();o.stop(ctx.currentTime+.33)}
+const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join(''),G=(x,y,c,s=1)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+c+'</g>',R=(x,y,w,h,r,c,b='none',d=2)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+d+'"/>',E=(x,y,a,b,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="'+c+'"/>',T=(x,y,t,z=18,c='#63344a')=>'<text x="'+x+'" y="'+y+'" style="font-size:'+z+'px;fill:'+c+'">'+t+'</text>',P=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>'
+function shape(i,c,y){return G(0,y,[E(0,0,68,29,c),R(-62,-29,124,58,8,c),P('M0 36 C-133 -8 -50 -49 0 -20 C50 -49 133 -8 0 36',c)][i])}
+function deco(i){return [P('M-15 3 Q-8 -29 16 -27 Q4 -20 13 5 H9 Q1 -14 8 -22 Q-6 -17 -11 4','#478842')+[-12,12].map((x,j)=>E(x,j*5,14,13,'#ae123f')+E(x,j*5-3,13,11,'#fa304e')+E(x-4,j*5-7,4,3,'white')).join(''),P('M0 -26 L8 -9 28 -7 14 6 18 24 0 15 -18 24 -14 6 -28 -7 -8 -9Z','#e98919')+G(0,-3,P('M0 -22 L7 -8 23 -6 12 5 15 21 0 12 -15 21 -12 5 -23 -6 -7 -8Z','#ffdf32')),many(6,j=>E(15*Math.cos(j*Math.PI/3),15*Math.sin(j*Math.PI/3),12,11,'#ad65dc'))+E(0,0,11,11,'#ffce27')][i]}
+function cake([a,b,c,d]){
+if(a==null)return ''
+if(b==null)return shape(a,'#50607a',10)+shape(a,'#eefaff',0)+G(0,0,shape(a,'#8b9eb4',0),.88)
+return many(40,j=>shape(a,j<4?'#884226':j===19?'#fff0bb':colors[b],10-j))+shape(a,'#58202929',-29)+(c==null?'':many(10,j=>shape(a,icing[c],-31-j))+many(11,j=>{let x=j*11-55;return E(x,-38+(a===1?26:a===0?27*Math.sqrt(1-x*x/4624):32-Math.abs(x)*.44),7,7+j%3*3,icing[c])}))+(d==null?'':G(0,-45,deco(d),.94))}
+function key(x,y,w,h,label,content,action){return '<g class="key" role="button" tabindex="0" aria-label="'+label+'" onclick="'+action+'" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.dispatchEvent(new MouseEvent(\'click\'))}">'+G(x,y,R(0,4,w,h,13,'#784153')+'<rect class="face" width="'+w+'" height="'+h+'" rx="13" fill="url(#cream)" stroke="#985565" stroke-width="2"/>'+content)+'</g>'}
+S.innerHTML='<defs>'+[['cream','#fff','#ffe1aa'],['metal','#fff','#88a4bb'],['pink','#ffa0a8','#d8496f'],['mint','#94e8d8','#329f9c'],['belt','#576481','#263047']].map(([id,a,b])=>'<linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>').join('')+'</defs>'+R(0,0,1000,650,0,'#ffe7bc')+many(18,i=>R(i*60,0,28,650,0,'#ffdaac'))+many(20,i=>R(i*50,-35,50,96,24,'#98435844')+R(i*50,-41,50,96,24,i%2?'url(#pink)':'url(#cream)'))+
+R(22,72,356,154,18,'#bb795b')+R(22,66,356,154,18,'#fffbed','#b57156',4)+R(43,57,112,30,7,'#d54b70')+T(99,78,'PEDIDO',16,'white')+'<g id="target"/>'+
+G(497,144,E(-24,-43,17,49,'white')+E(24,-43,17,49,'white')+[-24,24].map(x=>E(x,-48,8,30,'#ffafac')).join('')+E(0,0,64,51,'#fffefa')+[-1,1].map(k=>E(k*24,-2,6,9,'#513039')+E(k*24-2,-6,2,3,'white')+E(k*40,11,12,7,'#ffbaba')).join('')+E(0,5,6,4,'#c05560')+'<path d="M-12 12 Q-7 21 0 10 Q7 21 12 12" fill="none" stroke="#603040" stroke-width="3"/>')+
+T(605,105,'Doce',32)+T(625,142,'Esteira',38)+R(389,182,322,43,20,'#fffbea','#d68c72')+'<g id="hint"/>'+
+R(729,75,249,147,20,'#844356')+R(729,69,249,147,20,'url(#mint)','#337778',4)+'<g id="score"/>'+
+R(0,246,1000,250,0,'#9ddad6')+many(20,i=>many(5,j=>R(i*50,246+j*50,49,49,5,'#c3eee4','#ffffff66',1)))+
+many(4,i=>G(20+245*i,240,R(0,0,225,225,24,'url(#pink)','#8a4055',4)+R(9,10,207,36,16,'#a63859')+T(112,35,(i+1)+' • '+names[i],21,'white')+many(3,j=>key(13,54+j*53,199,45,opts[i][j],G(43,23,i===0?cake([j]):i===3?deco(j):E(0,4,26,14,'#914858')+E(0,0,26,15,(i===1?colors:icing)[j])+E(-9,-6,9,4,'#ffffff80'),i===0?.45:i===3?.69:1)+T(133,29,opts[i][j]),'pick('+i+','+j+')'))+R(79,225,67,18,6,'url(#metal)','#536176')))+
+R(0,496,1000,94,0,'url(#belt)')+'<path id="lines" d="M0 525H1000" stroke="#ffffff22" stroke-width="55" stroke-dasharray="3 37"/>'+many(25,i=>E(20+i*40,571,16,16,'url(#metal)')+E(20+i*40,571,6,6,'#53607c'))+R(0,590,1000,60,0,'url(#mint)')+
+key(20,596,166,43,'Desfazer',T(83,28,'↶ Desfazer'),'undo()')+key(803,596,175,43,'Entregar',T(87,28,'Entregar ►'),'deliver()')+'<g id="steps"/><g id="tray"/>'
+const [target,score,hint,tray,steps,lines]='target score hint tray steps lines'.split(' ').map(id=>document.getElementById(id))
+function draw(msg){
+target.innerHTML=G(113,169,cake(order),1.1)+order.map((j,i)=>T(275,102+i*31,opts[i][j],17)).join('')
+score.innerHTML=T(854,106,'BOLO '+round+' / 8',21,'white')+T(854,147,points+' pontos',29)+T(854,191,many(8,i=>i<round-1?'● ':'○ '),19,'white')
+hint.innerHTML=T(550,210,msg||(stage===4?'Pode entregar!':'Escolha '+['a forma','a massa','a cobertura','o enfeite'][stage]),18)
+tray.style.transform='translate('+ (132+245*Math.min(3,stage))+'px, 516px)'
+tray.innerHTML=E(0,10,97,36,'#23314988')+E(0,4,94,34,'#90abc2')+E(0,0,94,33,'white')+cake(recipe)
+steps.innerHTML=many(4,i=>R(206+i*147,599,139,36,17,i===stage?'#ffdd69':i<stage?'#e8ffdc':'#ffffff77')+T(275+i*147,623,(i<stage?'✓ ':'')+names[i],16))
+lines.setAttribute('class',busy?'roll':'')
+}
+function next(){recipe=[];stage=0;busy=false;order=names.map(()=>Math.floor(Math.random()*3));draw()}
+function resetGame(){version++;round=1;points=0;next()}
+function pick(i,j){if(busy)return;if(i!==stage)return draw(stage===4?'Entregue ou desfaça uma etapa':'Primeiro, escolha em '+names[stage]);recipe.push(j);stage++;beep(330+stage*90);draw()}
+function undo(){if(!busy&&stage){stage--;recipe.pop();beep(270);draw()}}
+function deliver(){if(busy)return;if(stage<4)return draw('Complete as quatro etapas!')
+let n=recipe.filter((j,i)=>order[i]===j).length, v=version;points+=n===4?100:n*15;busy=true;draw(n===4?'Perfeito! +100 pontos':n+' de 4 certos! +'+n*15+' pontos');beep(n===4?980:190);tray.style.transform='translate(1120px,516px)'
+setTimeout(()=>{if(v!==version)return;if(round===8){show('Fim do expediente!',points+' de 800 pontos. '+(points===800?'Oito bolos perfeitos!':'Que tal mais uma fornada?'),'Jogar de novo',resetGame)}else{round++;tray.style.transition='none';tray.style.transform='translate(-120px,516px)';tray.getBoundingClientRect();tray.style.transition='';next()}},1450)}
+function show(h,t,l,f){heading.textContent=h;info.textContent=t;ok.textContent=l;ok.onclick=()=>{popup.close();f?.()};popup.oncancel=e=>{if(f)e.preventDefault()};popup.showModal()}
+function help(){if(!busy)show('Como jogar','Copie o pedido à esquerda. Escolha uma peça em cada máquina, da esquerda para a direita. Use Desfazer para corrigir e Entregar para servir. Cada bolo perfeito vale 100 pontos. Se errar, ganha 15 por etapa certa. São oito pedidos sem limite de tempo.','Entendi')}
+resetGame()
+</script></html>
+
